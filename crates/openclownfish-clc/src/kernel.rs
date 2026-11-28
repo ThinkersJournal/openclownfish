@@ -197,6 +197,7 @@ impl Em<'_> {
 
     /// The element type of `e`, for the forms this emitter spells.
     fn ty(&self, e: &ScalarExpr) -> Result<ElementKind, LowerError> {
+        refuse_libm_066(e)?;
         match e {
             ScalarExpr::Local(i) => self.local_elem(*i),
             ScalarExpr::ConstInt(_, k) => Ok(*k),
@@ -356,6 +357,7 @@ impl Em<'_> {
     }
 
     fn expr(&self, e: &ScalarExpr) -> Result<String, LowerError> {
+        refuse_libm_066(e)?;
         if !self.wide && self.f32_roundings(e) > 1 {
             return Err(refuse(
                 "an F32 expression with more than one rounding operation needs with_fp64 \
@@ -813,6 +815,10 @@ impl Em<'_> {
             // `Assume` is a value fact for the optimiser (Unpopped 0.64.0, U50): it changes no result,
             // so it lowers to nothing. Emitting no code is sound; the emitter does not use the hint.
             Stmt::Assume { .. } => {}
+            // `ScheduleHint` (Unpopped 0.66.0, U55) is non-semantic: the oracle ignores it and
+            // "ignoring it is always correct". There is no read of an OpenCL or AMD lowering, so it
+            // lowers to nothing and the emitted text is byte-equal with and without it.
+            Stmt::ScheduleHint { .. } => {}
             Stmt::Barrier {
                 scope: Scope::Block,
                 kind: BarrierKind::Full,
@@ -974,6 +980,53 @@ enum UnaryKind {
     Rounded(&'static str),
     Exact(&'static str),
     Helper(&'static str),
+}
+
+/// The libm ops Unpopped 0.66.0 added (15 unary, 7 binary), by name. This emitter has not been
+/// taught them: none is spelled or device-tested, so each is refused with a typed error naming it
+/// (not left to the generic "expression form" refusal, and never a panic).
+fn libm_066_name(e: &ScalarExpr) -> Option<String> {
+    match e {
+        ScalarExpr::Unary(
+            op @ (UnaryOp::Cospi
+            | UnaryOp::CylBesselI0
+            | UnaryOp::CylBesselI1
+            | UnaryOp::Erfcinv
+            | UnaryOp::Erfcx
+            | UnaryOp::Erfinv
+            | UnaryOp::J0
+            | UnaryOp::J1
+            | UnaryOp::Normcdf
+            | UnaryOp::Normcdfinv
+            | UnaryOp::RoundAway
+            | UnaryOp::Sinpi
+            | UnaryOp::Tgamma
+            | UnaryOp::Y0
+            | UnaryOp::Y1),
+            _,
+        ) => Some(format!("{op:?}")),
+        ScalarExpr::Binary(
+            op @ (BinaryOp::Fdim
+            | BinaryOp::Hypot
+            | BinaryOp::Jn
+            | BinaryOp::Ldexp
+            | BinaryOp::RemIeee
+            | BinaryOp::Rhypot
+            | BinaryOp::Yn),
+            _,
+            _,
+        ) => Some(format!("{op:?}")),
+        _ => None,
+    }
+}
+
+fn refuse_libm_066(e: &ScalarExpr) -> Result<(), LowerError> {
+    match libm_066_name(e) {
+        Some(n) => Err(refuse(format!(
+            "the op {n} (new in Unpopped 0.66.0; declined by name, not taught to this emitter)"
+        ))),
+        None => Ok(()),
+    }
 }
 
 /// The spelling of a float unary op, `None` for the ones declined or spelled elsewhere
