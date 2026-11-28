@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (**Breaking**: the Unpopped 0.64.0 -> 0.66.0 take; pm-assist allocates the number)
+## 0.4.0 - 2026-11-28 (allocated by pm-assist; **Breaking**: the Unpopped 0.64.0 -> 0.66.0 take)
 
 - `openclownfish-clc` repins Unpopped 0.64.0 -> 0.66.0 (`OpenClC` implements `unpopped::backend::Backend`, so the pin is API).
 - `Stmt::ScheduleHint` (a non-semantic scheduling hint) lowers to nothing; no AMD-lowering read exists, so it is ignored, and a test shows the text is byte-equal with and without it (also now for `Stmt::Assume`).
