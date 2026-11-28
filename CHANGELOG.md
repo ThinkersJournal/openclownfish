@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (**Breaking**: the Unpopped 0.64.0 -> 0.66.0 take; pm-assist allocates the number)
+
+- `openclownfish-clc` repins Unpopped 0.64.0 -> 0.66.0 (`OpenClC` implements `unpopped::backend::Backend`, so the pin is API).
+- `Stmt::ScheduleHint` (a non-semantic scheduling hint) lowers to nothing; no AMD-lowering read exists, so it is ignored, and a test shows the text is byte-equal with and without it (also now for `Stmt::Assume`).
+- The 22 libm ops new in 0.66.0 (15 `UnaryOp`: Cospi, CylBesselI0/I1, Erfcinv, Erfcx, Erfinv, J0, J1, Normcdf, Normcdfinv, RoundAway, Sinpi, Tgamma, Y0, Y1; 7 `BinaryOp`: Fdim, Hypot, Jn, Ldexp, RemIeee, Rhypot, Yn) are refused by name with a typed `UnsupportedKernel`, never spelled.
+
 ## 0.3.0 - 2026-11-28 (allocated by pm-assist; **Breaking**: the Unpopped 0.56.5 -> 0.64.0 take)
 
 - `openclownfish-clc` repins Unpopped 0.56.5 -> 0.64.0 and lowers the new `Stmt::Assume` (a value fact) to nothing. `OpenClC` implements `unpopped::backend::Backend`, so the pin is part of its API: Breaking by the portfolio rule (pm-assist allocates the number).
