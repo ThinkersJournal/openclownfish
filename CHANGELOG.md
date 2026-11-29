@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Dependency currency: Unpopped 0.66.0 -> 0.66.4 (no new `Stmt`, `ScheduleHint`, `UnaryOp` or `BinaryOp` variants; read against 0.66.0), `zerocopy` 0.8.63 -> 0.8.66, and the rest of the lock to current. No source change.
+
 ## 0.4.0 - 2026-11-28 (allocated by pm-assist; **Breaking**: the Unpopped 0.64.0 -> 0.66.0 take)
 
 - `openclownfish-clc` repins Unpopped 0.64.0 -> 0.66.0 (`OpenClC` implements `unpopped::backend::Backend`, so the pin is API).
