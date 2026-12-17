@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-17 (allocated by pm-assist; **Breaking**: Unpopped repin 0.66 to 0.143)
 
 - Docs, no behaviour change: the declined-by-name refusals now carry the statement name only (the helper is `declined_by_name`), and an obsolete doc under `docs/` is removed.
 - Deps: unpopped, unpopped-vocab and unpopped-convert 0.66.4 -> 0.143.12 (`ScalarExpr::ConstInt` now holds an `i128`, so the tests convert and the emitter drops a redundant `i128::from`), opencl-sys 0.6.5 -> 0.6.7 (manifest floor raised), tree-sitter 0.27.2 -> 0.27.3. Read against 0.66.4: 69 new `Stmt` variants and no new `UnaryOp`, `BinaryOp` or `IntOp` variants, so no X2 decline lifts from new operations. The mbarrier, bulk-copy-on-an-mbarrier, async-copy-arrive and masked-collective variants (13) are declined by name like their families; `Wgmma*`, `Tcgen05Mma`, `Tcgen05Ld` and the other new variants fall to the generic refusal as before (left to the generic refusal).

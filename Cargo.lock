@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "openclownfish"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "openclownfish-sys",
  "thiserror",
@@ -112,7 +112,7 @@ dependencies = [
 
 [[package]]
 name = "openclownfish-clc"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "openclownfish",
  "tree-sitter",
@@ -124,7 +124,7 @@ dependencies = [
 
 [[package]]
 name = "openclownfish-sys"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "libloading",
  "opencl-sys",
