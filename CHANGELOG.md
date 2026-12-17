@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2 - 2026-12-17 (allocated by pm-assist)
+
+- CI: the `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (no Docker Hub pull).
+
 ## 0.4.1 - 2026-11-29 (allocated by pm-assist; dependency currency: Unpopped 0.66.0 -> 0.66.4, zerocopy 0.8.66, lock refresh; no source change)
 
 - Dependency currency: Unpopped 0.66.0 -> 0.66.4 (no new `Stmt`, `ScheduleHint`, `UnaryOp` or `BinaryOp` variants; read against 0.66.0), `zerocopy` 0.8.63 -> 0.8.66, and the rest of the lock to current. No source change.
