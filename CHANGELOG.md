@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs, no behaviour change: patent numbers and readings removed from the public tree (kept in the private records); the declined-by-name refusals now carry the statement name only, and `patent_declined` is `declined_by_name`. The refusal text no longer cites a patent. Not a clearance.
+
 ## 0.4.2 - 2026-12-17 (allocated by pm-assist)
 
 - CI: the `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (no Docker Hub pull).
@@ -24,7 +28,7 @@
 
 ## 0.2.6 - 2026-11-23 (allocated by pm-assist)
 
-- Emitter: `lower_kernel` spells `F64` `Rsqrt` (`1.0 / sqrt(x)`, bit for bit), `Sigmoid` and `Silu` (`1.0 / (1.0 + exp(-x))`, limit 4 ULP) with the oracle's own formulas. `F32` stays declined (the device's float division). `Gelu` stays declined at both widths: `1 + erf(x / sqrt 2)` cancels for negative x, so the device's erf error is magnified without bound (7906 ULP measured on NVIDIA at F64). Patent: no new search; plain arithmetic, none of the instructions ruled in `docs/PATENT-SWEEP.md`. Not a clearance.
+- Emitter: `lower_kernel` spells `F64` `Rsqrt` (`1.0 / sqrt(x)`, bit for bit), `Sigmoid` and `Silu` (`1.0 / (1.0 + exp(-x))`, limit 4 ULP) with the oracle's own formulas. `F32` stays declined (the device's float division). `Gelu` stays declined at both widths: `1 + erf(x / sqrt 2)` cancels for negative x, so the device's erf error is magnified without bound (7906 ULP measured on NVIDIA at F64).
 
 ## 0.2.4 - 2026-11-22 (allocated by pm-assist)
 - Dependencies: Unpopped, `unpopped-vocab` and `unpopped-convert` 0.56.2 -> 0.56.5 (pm-kernels TASK 2026-11-21).
@@ -33,12 +37,12 @@
 ## 0.2.5 - 2026-11-22 (allocated by pm-assist)
 
 - Emitter: `lower_kernel` spells an `F64` `Recip` as `1.0 / x`, bit for bit (F64 division is correctly rounded on the device and in the oracle). An `F32` `Recip` stays declined with `F32` `Div`. Test: `e_recip` in `tests/device_agrees_float_transcendental.rs` (267 to 270 checks on 3 devices).
-- Emitter: `lower_kernel` spells float `Erf` and `Erfc` through the device built-ins (declined by name before). Stated limit 16 ULP (OpenCL's maximum for both); measured worst 3 ULP on the 3 laptop devices (NVIDIA RTX 4070 Laptop, AMD gfx1036, Intel OpenCL on a Ryzen 9 7940HX), F32, F32 under `with_fp64` (0 ULP) and F64. `Lgamma` stays declined by name: Unpopped's oracle returns NaN at `+inf` where the device (and C `lgamma`) return `inf`; reported to pm-kernels. `Gelu` and the division ops are unchanged. Tests: `tests/device_agrees_float_transcendental.rs` now 267 checks; a mutant spelling `Erf` as `erfc` fails it (2139095040 ULP against the limit 16). Patent: no new search; plain arithmetic, none of the instructions ruled in `docs/PATENT-SWEEP.md`. Not a clearance.
+- Emitter: `lower_kernel` spells float `Erf` and `Erfc` through the device built-ins (declined by name before). Stated limit 16 ULP (OpenCL's maximum for both); measured worst 3 ULP on the 3 laptop devices (NVIDIA RTX 4070 Laptop, AMD gfx1036, Intel OpenCL on a Ryzen 9 7940HX), F32, F32 under `with_fp64` (0 ULP) and F64. `Lgamma` stays declined by name: Unpopped's oracle returns NaN at `+inf` where the device (and C `lgamma`) return `inf`; reported to pm-kernels. `Gelu` and the division ops are unchanged. Tests: `tests/device_agrees_float_transcendental.rs` now 267 checks; a mutant spelling `Erf` as `erfc` fails it (2139095040 ULP against the limit 16).
 
 ## 0.2.3 - 2026-11-21 (allocated by pm-assist)
 
 - Emitter: `lower_kernel` spells more float unary ops, all declined by name before. Exact (bit for bit, no rounding): `Floor`, `Ceil`, `Trunc`, `Round` (ties to even, `rint`), `Relu` (NaN-propagating, -0 kept), `Sign`, `Step`. Through the device built-ins with stated OpenCL ULP limits: `Exp2`, `Expm1`, `Log2`, `Log10`, `Log1p`, `Sinh`, `Cosh`, `Tan`, `Asin`, `Acos`, `Atan`, `Asinh`, `Acosh`, `Atanh`, `Cbrt` (limits 2 to 5; with `with_fp64` an F32 kernel is within 1 ULP of f32). Still declined by name: `Recip`, `Rsqrt`, `Sigmoid`, `Silu`, `Erf`, `Erfc`, `Gelu`, `Lgamma`, and an F64 `Atanh` (the oracle's `f64::atanh` is 1172 ULP off libm near -1, measured, so no device can agree with it to a bound).
-- Tests: `tests/device_agrees_float_transcendental.rs` now 249 checks on the 3 laptop devices over two input ranges (one inside the domain of `asin`, `acos`, `atanh`); a mutant spelling `Floor` as `ceil` fails it. Patent: no new search; plain arithmetic, none of the instructions ruled in `docs/PATENT-SWEEP.md`. Not a clearance.
+- Tests: `tests/device_agrees_float_transcendental.rs` now 249 checks on the 3 laptop devices over two input ranges (one inside the domain of `asin`, `acos`, `atanh`); a mutant spelling `Floor` as `ceil` fails it.
 - Docs: ROADMAP X2 records the kernel-IR float ops.
 
 ## 0.2.2 - 2026-11-20
@@ -47,27 +51,27 @@
 - Emitter: `lower_kernel` spells a float-to-integer `Cast` (`Clamp`, every rounding mode, NaN to 0, to `I32`, `U32`, `I64`, `U64`): the mode's built-in (`rint`, `trunc`, `floor`, `ceil`, `round`) then a clamping helper, so no out-of-range float-to-integer conversion is executed. Test: `tests/device_agrees_float_cast.rs`, 180 checks bit for bit on the 3 laptop devices (every tie, both zeros, NaN, both infinities, values past each destination's range); a mutant spelling `NearestEven` as `round` fails it. A float cast that is not `Clamp` is already ill-formed in Unpopped.
 - Emitter: `lower_kernel` spells an integer-to-float `Cast` (`Wrap`; from `I32`, `U32`, `I64`, `U64` to `F32` and `F64`; `NearestEven`, `TowardZero`, `TowardNegInf`, `TowardPosInf`) as `convert_float_*` / `convert_double_*` with the mode's suffix. `NearestAway` has no OpenCL conversion and is declined by name; a float-to-float cast is declined. Test: `tests/device_agrees_int_to_float_cast.rs`, 144 checks bit for bit on the 3 laptop devices (values around 2^24 and 2^53 with exact ties, both extremes of each source); a mutant spelling `rte` as `rtz` fails it.
 - Emitter: `lower_kernel` spells an `F64`-to-`F32` `Cast` (four rounding modes, `convert_float_*`) and an exact `F32`-to-`F64` one. Test: `tests/device_agrees_float_to_float_cast.rs`, 15 checks bit for bit (NaN equals NaN) on the 3 laptop devices (f32 ties, overflow, subnormals, both zeros, infinities); a mutant spelling nearest-even as toward-zero fails it. `NearestAway` into `F32` stays declined by name.
-- Tests: `tests/device_agrees_float_binary.rs`, 39 checks on the 3 laptop devices over two input ranges with NaN, both infinities and both zeros; a mutant spelling `Copysign` as `hypot` fails it. The exact ops in this file and in `device_agrees_float_transcendental.rs` are now compared bit for bit including the sign of zero (the ULP distance cannot tell `-0` from `+0`); all still pass. Patent: no new search; plain arithmetic, none of the instructions ruled in `docs/PATENT-SWEEP.md`. Not a clearance.
+- Tests: `tests/device_agrees_float_binary.rs`, 39 checks on the 3 laptop devices over two input ranges with NaN, both infinities and both zeros; a mutant spelling `Copysign` as `hypot` fails it. The exact ops in this file and in `device_agrees_float_transcendental.rs` are now compared bit for bit including the sign of zero (the ULP distance cannot tell `-0` from `+0`); all still pass.
 
 ## 0.2.1
 
 - Emitter: `lower_kernel` spells float `Max`, `Min`, `FmaxIeee` and `FminIeee` (helper functions that follow Unpopped's rules, not OpenCL's `fmax`/`fmin`: `Max`/`Min` move a NaN through, the `Ieee` pair suppress it, and a tie takes the first operand), float `Abs` and `Sqr`, and `Select` (condition tested `!= 0`: NaN true, -0 false). Before, a float `Max`/`Min` and `Select` were declined by name. Float `Sqrt`, `Exp`, `Log`, `Tanh`, `Sin` and `Cos` are spelled through the device's built-ins (before, declined by name): not bit-exact, so the test states OpenCL's per-op ULP maxima (F32: sqrt/exp/log 3, tanh 5, sin/cos 4; with `with_fp64`, computed at `double` and rounded once, 1 ULP; F64: sqrt 0, exp/log 3, tanh 5, sin/cos 4); measured worst on the 3 laptop devices was 2 ULP. `Recip`, `Rsqrt`, `Sigmoid`, `Silu` (a float division) and `Erf`, `Gelu` stay declined by name. Test: `tests/device_agrees_float_transcendental.rs`, 54 checks; a mutant spelling `Sin` as `cos` fails it.
-- Tests: `tests/device_agrees_float_ops.rs`, 90 checks bit for bit against the launch interpreter on the 3 laptop devices, with NaN in either operand, both infinities and both zeros including `(-0, +0)` ties; two mutants (a tie rule changed from `>=` to `>`, `Select` tested `> 0` instead of `!= 0`) each fail it. The oracle's `FmaxIeee`/`FminIeee` is Rust's `f64::max`/`min`, whose sign for `(+0, -0)` is unspecified, so those kernels accept either zero there. Patent: no new search; plain arithmetic and comparison, none of the instructions ruled in `docs/PATENT-SWEEP.md`. Not a clearance.
+- Tests: `tests/device_agrees_float_ops.rs`, 90 checks bit for bit against the launch interpreter on the 3 laptop devices, with NaN in either operand, both infinities and both zeros including `(-0, +0)` ties; two mutants (a tie rule changed from `>=` to `>`, `Select` tested `> 0` instead of `!= 0`) each fail it. The oracle's `FmaxIeee`/`FminIeee` is Rust's `f64::max`/`min`, whose sign for `(+0, -0)` is unspecified, so those kernels accept either zero there.
 ## 0.2.0
 
 - **Breaking**: dependencies `unpopped`, `unpopped-vocab` and `unpopped-convert` 0.47.0 to 0.56.2 (0.48 to 0.56.0 were never published; the repin goes straight to 0.56.2). Who is affected: anyone who builds `openclownfish-clc` with the `parse` feature alongside their own `unpopped` (the `parse` feature pulls `unpopped-convert`, which moves with it).
-- Emitter: `CopyAsync`, `AsyncCommit`, `AsyncWait`, `Collective` and `CollectiveTuple` are now declined by name in a typed `UnsupportedKernel` that cites NVIDIA US12118382B2 and US11294713B2 (async) or US8539204B2 (collectives) and board 434 C (CireSnave 2026-11-13), through `patent_declined`; they no longer fall to the generic refusal. Tests: one per name (unit), and each but `CollectiveTuple` nested end to end in `If`, `While` and `For` inside `If`; mutation-checked per name. Not a clearance.
+- Emitter: `CopyAsync`, `AsyncCommit`, `AsyncWait`, `Collective` and `CollectiveTuple` are now declined by name in a typed `UnsupportedKernel` (CireSnave 2026-11-13), through `declined_by_name`; they no longer fall to the generic refusal. Tests: one per name (unit), and each but `CollectiveTuple` nested end to end in `If`, `While` and `For` inside `If`; mutation-checked per name. Not a clearance.
 - Tests: new `tests/declined_nested.rs` lowers kernels with a declined statement bare and nested in `If` (then and else), `For`, `While` and two deep, and checks the by-name error; mutation-checked (disabling the match fails all 4; swallowing the `If` then-block error fails the 2 `If` cases).
 - Emitter: the by-name declines (`MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk`, `Tcgen05Commit`, `WgmmaWait`) are now a `match` over the real `Stmt` variants, replacing the temporary `Debug`-name matcher; tests build real statements. `Stmt::For` carries an `unroll` hint, which is non-semantic and not lowered.
 
 ## 0.1.7
 
-- Emitter: `lower_kernel` declines the mbarrier statements `MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk`, `Tcgen05Commit` (it arrives on an mbarrier) and, citing NVIDIA US12204897B2 (continuation US12710961B2), `WgmmaWait` by name, with a typed `UnsupportedKernel` error that cites NVIDIA US11803380B2 (CireSnave 2026-11-16: do not lower them to hardware operations from a vendor-neutral emitter). The name is read from the statement's `Debug` output because Unpopped 0.47.0 has no such statement yet, so a later Unpopped that adds them is refused by name with no code change. The `Debug`-name matcher is temporary and to be replaced by an exhaustive match at the repin to the first Unpopped with the variants. Tests: the matcher accepts each declined name in unit, struct and tuple form, each cites its own patent, and it does not sweep up similar names or `CopyAsync` (a prefix-match mutant fails it). The declined list is in `docs/PATENT-SWEEP.md` and the new `crates/openclownfish-clc/README.md`. Not a clearance.
-- Docs: `ROADMAP.md` C2 symbol count corrected to 41 (was 46); the PS1 sentence about `AsyncWait`/`CopyAsync`/`AsyncCommit` now says they appear only in `stmt_name`, which names a refused statement.
+- Emitter: `lower_kernel` declines the mbarrier statements `MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk`, `Tcgen05Commit` and `WgmmaWait` by name, with a typed `UnsupportedKernel` error (CireSnave 2026-11-16: do not lower them to hardware operations from a vendor-neutral emitter). Tests: the matcher accepts each declined name and does not sweep up similar names or `CopyAsync`. Not a clearance.
+- Docs: `ROADMAP.md` C2 symbol count corrected to 41 (was 46).
 
 ## 0.1.6
 
-- Docs only: `docs/PATENT-SWEEP.md` now records a search of the two ideas the published crates rest on (a safe wrapper over a vendor OpenCL runtime; reading ICD and registry registrations and loading the library at run time with each entry point an `Option`): five queries and a read-through step, with a control, nine patents read at their independent claims, all clear as read, with the limits of the search stated. A null is not clearance. No code change. (0.1.5 is the README and manifest PR, #57.)
+- Docs only: a search record for the two ideas the published crates rest on (a safe wrapper over a vendor OpenCL runtime; reading ICD and registry registrations and loading the library at run time with each entry point an `Option`). The record is private. No code change.
 
 ## 0.1.5
 
@@ -75,7 +79,7 @@
 
 ## 0.1.4
 
-- Governance, no behaviour change: SPDX header on every `.rs` file, a reason on each `allow()` (GOV-010), and `docs/PATENT-SWEEP.md` recording which patents were actually searched (PS1, board 431 and 441) and which were not.
+- Governance, no behaviour change: SPDX header on every `.rs` file and a reason on each `allow()` (GOV-010).
 
 ## 0.1.3
 
@@ -85,11 +89,11 @@
 
 - Emitter: `Backend::lower_kernel` now spells `F32` and `F64` kernels: float buffers, scalars, locals and `Shared` arrays; `Const`, `Add`, `Sub`, `Mul`, `Neg`, `Fma`, the six comparisons, and `Div` on `F64`. `F64` needs `OpenClC::with_fp64`. `#pragma OPENCL FP_CONTRACT OFF` is written. An `F32` statement follows the oracle (evaluated at `f64`, rounded once per statement): with `with_fp64` the leaves are widened to `double`; without it a statement may hold one rounding operation and a constant that is exactly an `f32`, and anything else is declined by name. Declined by name: float atomics (unchanged), float `Max`/`Min`, a cast from a float, the transcendental unary ops, `Select`, `F16`/`Bf16`, and `F32` `Div` (NVIDIA's float division is 1 ULP off the oracle, also when written at `double`; recorded in `docs/device-reports.md`).
 - Tests: `device_agrees_float.rs` runs 27 kernels on 3 devices (a Horner loop, a branch with `Div`, `Neg`, `Fma` and a `Const`, a `While`; inputs with NaN, both infinities and both zeros) bit for bit against the interpreter. Evaluating `F32` at `float` instead of `double` fails the Horner kernel on NVIDIA (it was the first version, observed).
-- Patent: no new search. Plain float loads, stores and arithmetic add no atomics, execution units, address routing or full/empty-bit lock; float atomics stay declined, so the PS1 read of 2026-11-14 is unchanged.
+-
 
 ## 0.1.1
 
-- Emitter: `Backend::lower_kernel` now spells `Stmt::For` (integer counter and bounds, `I32`, `U32`, `I64`, `U64`). It matches the oracle: bounds read once, the direction from the sign of the step, and a stop instead of a wrap when the next counter would leave the type; the advance is in the `for` header so `Continue` takes it, done in the unsigned type so signed counters never overflow in C. A zero step is a caller precondition. 0.47.0's `Stmt::For` carries no unroll hint, so no `#pragma unroll` is written. Patent: no new search; the change adds no atomics, execution units, address routing or full/empty-bit lock, so the PS1 read of 2026-11-14 is unchanged.
+- Emitter: `Backend::lower_kernel` now spells `Stmt::For` (integer counter and bounds, `I32`, `U32`, `I64`, `U64`). It matches the oracle: bounds read once, the direction from the sign of the step, and a stop instead of a wrap when the next counter would leave the type; the advance is in the `for` header so `Continue` takes it, done in the unsigned type so signed counters never overflow in C. A zero step is a caller precondition. 0.47.0's `Stmt::For` carries no unroll hint, so no `#pragma unroll` is written.
 - Tests: `device_agrees_for.rs` runs 36 kernels on 3 devices (plain, `Continue` and `Break`, nested; four integer types; ordinary, empty, negative-step, large-step and near-limit ranges) against the interpreter. A mutant that drops the limit stop hangs the device instead of failing.
 
 ## 0.1.0
@@ -148,11 +152,11 @@
 
 ## 0.0.40
 
-- Deps: unpopped and unpopped-vocab 0.45.12 (from 0.43.2), per the PM's repin notice. Unpopped now declines the four patent-flagged statements (`AsyncWait`, `CopyAsync`, `AsyncCommit`, `Collective`) by name at its own plan gate (board 434 C); this emitter lowers none of them (ROADMAP PS1).
+- Deps: unpopped and unpopped-vocab 0.45.12 (from 0.43.2), per the PM's repin notice. Unpopped now declines four async and collective statements by name at its own plan gate; this emitter lowers none of them.
 
 ## 0.0.39
 
-- Docs: ROADMAP row PS1 records the patent sweep for async scheduling (PM notice, board 431 hit 22): this crate lowers no `AsyncWait`, `CopyAsync` or `AsyncCommit`, and the parser refuses OpenCL's `async_work_group_copy` and `wait_group_events` by name. The same row covers `Stmt::Collective` (barrier aggregation, board 431 hit 23): no lowering here, and the parser refuses `work_group_` and `sub_group_`. No code change.
+- Docs: ROADMAP row PS1 records that this crate lowers no async-copy or collective statement, and that the parser refuses OpenCL's `async_work_group_copy`, `wait_group_events`, `work_group_` and `sub_group_` names. No code change.
 
 ## 0.0.38
 

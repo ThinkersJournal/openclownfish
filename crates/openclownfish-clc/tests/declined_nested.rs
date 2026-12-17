@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! End to end: a declined NVIDIA-patent statement nested in `If`, `For` and `While` is refused by
+//! End to end: a statement declined by name nested in `If`, `For` and `While` is refused by
 //! name through `Backend::lower_kernel`, not only when it is a bare statement (pm-kernels finding on
 //! #60). Needs no OpenCL device: lowering is text. Not a clearance.
 
@@ -50,9 +50,7 @@ fn declined() -> Stmt {
 
 fn assert_by_name(msg: &str) {
     assert!(
-        msg.contains("WgmmaWait")
-            && msg.contains("declined by name")
-            && msg.contains("US12204897B2"),
+        msg.contains("WgmmaWait") && msg.contains("declined by name"),
         "{msg}"
     );
 }
@@ -108,8 +106,8 @@ fn nested_two_deep_is_declined_by_name() {
 /// Puts a statement into a kernel body at some depth.
 type Wrap = Box<dyn Fn(Stmt) -> Vec<Stmt>>;
 
-/// Every board 434 C statement (CireSnave 2026-11-13) with the name and patent its refusal must carry.
-fn board_434c() -> Vec<(&'static str, &'static str, Stmt)> {
+/// Every statement declined by name (CireSnave 2026-11-13) with the name its refusal must carry.
+fn declined_statements() -> Vec<(&'static str, Stmt)> {
     let at = || Place::Logical {
         buffer: 0,
         coords: vec![ci(0)],
@@ -117,7 +115,6 @@ fn board_434c() -> Vec<(&'static str, &'static str, Stmt)> {
     vec![
         (
             "CopyAsync",
-            "US12118382B2",
             Stmt::CopyAsync {
                 dst: Place::Alloc {
                     alloc: 0,
@@ -130,11 +127,10 @@ fn board_434c() -> Vec<(&'static str, &'static str, Stmt)> {
                 l2_prefetch: None,
             },
         ),
-        ("AsyncCommit", "US11294713B2", Stmt::AsyncCommit),
-        ("AsyncWait", "US12118382B2", Stmt::AsyncWait { pending: 0 }),
+        ("AsyncCommit", Stmt::AsyncCommit),
+        ("AsyncWait", Stmt::AsyncWait { pending: 0 }),
         (
             "Collective",
-            "US8539204B2",
             Stmt::Collective {
                 kind: CollectiveKind::Reduce(ReduceOp::Sum),
                 value: ci(1),
@@ -144,13 +140,13 @@ fn board_434c() -> Vec<(&'static str, &'static str, Stmt)> {
         ),
         // `CollectiveTuple` is not here: its combine function needs a module, and `check_kernel`
         // (which `lower_kernel` runs first) refuses it alone, so it cannot reach the decline through
-        // `lower_kernel`. It is covered by the unit test on `patent_declined`.
+        // `lower_kernel`. It is covered by the unit test on `declined_by_name`.
     ]
 }
 
 #[test]
-fn board_434c_statements_are_declined_by_name_at_every_depth() {
-    for (name, patent, s) in board_434c() {
+fn declined_statements_are_declined_by_name_at_every_depth() {
+    for (name, s) in declined_statements() {
         let wrap: [(&str, Wrap); 4] = [
             ("bare", Box::new(|s| vec![s])),
             (
@@ -195,8 +191,7 @@ fn board_434c_statements_are_declined_by_name_at_every_depth() {
             assert!(
                 msg.contains(&format!("the statement {name}:"))
                     && msg.contains("declined by name")
-                    && msg.contains(patent)
-                    && msg.contains("board 434 C"),
+                    && !msg.contains("US"),
                 "{name} {shape}: {msg}"
             );
         }
