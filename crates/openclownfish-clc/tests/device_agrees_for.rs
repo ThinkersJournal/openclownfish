@@ -50,7 +50,7 @@ fn cmp(op: BinaryOp, a: ScalarExpr, b: ScalarExpr) -> ScalarExpr {
 }
 
 fn ce(v: i64, e: ElementKind) -> ScalarExpr {
-    ScalarExpr::ConstInt(v, e)
+    ScalarExpr::ConstInt(i128::from(v), e)
 }
 
 fn local(i: u32) -> ScalarExpr {

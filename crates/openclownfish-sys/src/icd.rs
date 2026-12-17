@@ -129,28 +129,41 @@ pub fn registered_icds() -> Vec<IcdEntry> {
     #[cfg(not(windows))]
     {
         let dir = std::env::var("OCL_ICD_VENDORS").unwrap_or_else(|_| "/etc/OpenCL/vendors".into());
-        let path = std::path::Path::new(&dir);
-        let mut files: Vec<std::path::PathBuf> = if path.is_dir() {
-            std::fs::read_dir(path)
-                .map(|rd| {
-                    rd.filter_map(Result::ok)
-                        .map(|e| e.path())
-                        .filter(|p| p.extension().is_some_and(|x| x == "icd"))
-                        .collect()
-                })
-                .unwrap_or_default()
-        } else {
-            vec![path.to_path_buf()]
-        };
-        files.sort();
-        files
-            .iter()
-            .filter_map(|f| {
-                let text = std::fs::read_to_string(f).ok()?;
-                parse_icd_file(&f.to_string_lossy(), &text)
-            })
-            .collect()
+        vendor_dir_icds(&dir)
     }
+}
+
+/// The `.icd` registrations under `dir` (a directory, or one file), sorted by path. Pure
+/// `std::fs`, so it is tested on every host; only Unix reads the system's own directory.
+#[cfg_attr(
+    windows,
+    allow(
+        dead_code,
+        reason = "the Windows build reads the registry instead; tests call it"
+    )
+)]
+fn vendor_dir_icds(dir: &str) -> Vec<IcdEntry> {
+    let path = std::path::Path::new(dir);
+    let mut files: Vec<std::path::PathBuf> = if path.is_dir() {
+        std::fs::read_dir(path)
+            .map(|rd| {
+                rd.filter_map(Result::ok)
+                    .map(|e| e.path())
+                    .filter(|p| p.extension().is_some_and(|x| x == "icd"))
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        vec![path.to_path_buf()]
+    };
+    files.sort();
+    files
+        .iter()
+        .filter_map(|f| {
+            let text = std::fs::read_to_string(f).ok()?;
+            parse_icd_file(&f.to_string_lossy(), &text)
+        })
+        .collect()
 }
 
 /// Try to open the registered library, as the ICD loader would. `Err` carries
@@ -211,6 +224,31 @@ mod tests {
             enabled: true,
         };
         assert!(!check_load(&e).unwrap_err().is_empty());
+    }
+
+    /// The Unix path, over a temp-dir fixture, on any host: only `.icd` files are read, in path
+    /// order, comments skipped; a single file works as the override; a missing path is empty.
+    #[test]
+    fn vendor_directory_fixture() {
+        let dir = std::env::temp_dir().join(format!("ocf-icd-fixture-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("b.icd"), "# b\nlibb.so.1\n").unwrap();
+        std::fs::write(dir.join("a.icd"), "liba.so.1\n").unwrap();
+        std::fs::write(dir.join("c.txt"), "libnotme.so\n").unwrap();
+        std::fs::write(dir.join("empty.icd"), "# nothing\n").unwrap();
+        let got = vendor_dir_icds(dir.to_str().unwrap());
+        let libs: Vec<&str> = got.iter().map(|e| e.library.as_str()).collect();
+        assert_eq!(libs, ["liba.so.1", "libb.so.1"]);
+        assert!(
+            got.iter().all(|e| e.enabled
+                && matches!(&e.source, IcdSource::VendorFile(f) if f.ends_with(".icd")))
+        );
+        let one = vendor_dir_icds(dir.join("b.icd").to_str().unwrap());
+        assert_eq!(one.len(), 1);
+        assert_eq!(one[0].library, "libb.so.1");
+        assert!(vendor_dir_icds(dir.join("missing").to_str().unwrap()).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Whatever this machine registers, listing it must not panic, and every

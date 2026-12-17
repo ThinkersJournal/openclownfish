@@ -55,26 +55,18 @@
 //! `Device` is `memory_scope_device`; every other scope, the `ClusterPeer`, `Peer` and `Multicast`
 //! places, floats and 16-bit elements are declined.
 //!
-//! # Patent risk note
+//! # What the atomics lowering is
 //!
-//! Published on CireSnave's ruling of 2026-11-14 ("441: A.", board item 441), not a clearance.
-//! Two patents were read against this emitter and found outside as read: US7627723B1 (NVIDIA,
-//! atomic memory operators in a parallel processor; its independent claims need execution units
-//! with address-range routing of the instruction) and US9513976B2 (Intel; a compare-and-swap
-//! lock using a software parameter that emulates a full/empty bit). This module only spells
-//! Khronos-defined OpenCL C 2.0 atomic builtins as text; it has neither element. A project that
-//! builds a lowering with execution units, address routing or an emulated full/empty bit owns
-//! that risk. See the PS1 row of `ROADMAP.md`.
+//! This module only spells Khronos-defined OpenCL C 2.0 atomic builtins as text; it models no
+//! execution units, does no address routing and emulates no full/empty bit.
 //!
-//! # Declined by name: NVIDIA-patent statements
+//! # Declined by name: vendor-specific statements
 //!
-//! `MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk` (on an mbarrier) and `Tcgen05Commit` (it arrives on an
-//! mbarrier) (NVIDIA US11803380B2), and `WgmmaWait` (NVIDIA US12204897B2, continuation
-//! US12710961B2: a wait on a count of pending matrix-multiply operations), are
-//! refused with a typed [`LowerError::UnsupportedKernel`] that names the statement and NVIDIA
-//! US11803380B2. OpenCL C is vendor-neutral: if a non-NVIDIA-specific emitter lowered these to
-//! hardware operations it could infringe, so this one lowers none of them (CireSnave
-//! 2026-11-16: "we consider ourselves not infringing"). Not a clearance; not legal advice.
+//! The mbarrier statements (`MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk`,
+//! `Tcgen05Commit`), `WgmmaWait`, the async-copy statements (`CopyAsync`, `AsyncCommit`,
+//! `AsyncWait`) and the collectives (`Collective`, `CollectiveTuple`) are refused with a typed
+//! [`LowerError::UnsupportedKernel`] that names the statement. OpenCL C is vendor-neutral, so
+//! this emitter lowers none of them to a hardware operation.
 //!
 //! # The kernel
 //!
@@ -896,9 +888,9 @@ impl Em<'_> {
                 self.line("}");
             }
             other => {
-                if let Some((name, patent)) = patent_declined(other) {
+                if let Some(name) = declined_by_name(other) {
                     return Err(refuse(format!(
-                        "the statement {name}: declined by name. NVIDIA {patent}: OpenCL C is \
+                        "the statement {name}: declined by name. OpenCL C is \
                          vendor-neutral and this emitter lowers none of these statements to a hardware operation"
                     )));
                 }
@@ -930,31 +922,38 @@ fn place_name(p: &Place) -> &'static str {
     }
 }
 
-/// The NVIDIA-patent statements this emitter declines by name, each with its patent (CireSnave
-/// 2026-11-16: "we consider ourselves not infringing" by never lowering them to hardware
-/// operations from a vendor-neutral emitter, and by telling non-NVIDIA emitter builders not to).
-/// `US11803380B2` covers mbarrier operations (`Tcgen05Commit` arrives on an mbarrier and is cited
-/// as an extension of it per the PM, not read separately);
-/// `US12204897B2` (continuation `US12710961B2`) covers a wait on a count of pending
-/// matrix-multiply operations (`WgmmaWait`). An arm over the real `Stmt` variants (Unpopped 0.56.2).
-fn patent_declined(s: &Stmt) -> Option<(&'static str, &'static str)> {
-    const MBAR: &str = "US11803380B2";
-    const ASYNC: &str = "US12118382B2 and US11294713B2 (board 434 C)";
-    const COLLECTIVE: &str = "US8539204B2 (board 434 C)";
+/// The statements this emitter declines by name (CireSnave 2026-11-13 and 2026-11-16): it never
+/// lowers them to hardware operations from a vendor-neutral emitter. An arm over the real `Stmt`
+/// variants (Unpopped 0.56.2).
+fn declined_by_name(s: &Stmt) -> Option<&'static str> {
     match s {
-        Stmt::MbarInit { .. } => Some(("MbarInit", MBAR)),
-        Stmt::MbarArrive { .. } => Some(("MbarArrive", MBAR)),
-        Stmt::MbarCompleteTx { .. } => Some(("MbarCompleteTx", MBAR)),
-        Stmt::MbarWait { .. } => Some(("MbarWait", MBAR)),
-        Stmt::CopyBulk { .. } => Some(("CopyBulk", MBAR)),
-        Stmt::Tcgen05Commit { .. } => Some(("Tcgen05Commit", MBAR)),
-        Stmt::WgmmaWait { .. } => Some(("WgmmaWait", "US12204897B2 (continuation US12710961B2)")),
-        // Board 434 C (CireSnave 2026-11-13): async scheduling and collectives are declined by name.
-        Stmt::CopyAsync { .. } => Some(("CopyAsync", ASYNC)),
-        Stmt::AsyncCommit => Some(("AsyncCommit", ASYNC)),
-        Stmt::AsyncWait { .. } => Some(("AsyncWait", ASYNC)),
-        Stmt::Collective { .. } => Some(("Collective", COLLECTIVE)),
-        Stmt::CollectiveTuple { .. } => Some(("CollectiveTuple", COLLECTIVE)),
+        Stmt::MbarInit { .. } => Some("MbarInit"),
+        Stmt::MbarArrive { .. } => Some("MbarArrive"),
+        Stmt::MbarCompleteTx { .. } => Some("MbarCompleteTx"),
+        Stmt::MbarWait { .. } => Some("MbarWait"),
+        Stmt::CopyBulk { .. } => Some("CopyBulk"),
+        Stmt::Tcgen05Commit { .. } => Some("Tcgen05Commit"),
+        Stmt::WgmmaWait { .. } => Some("WgmmaWait"),
+        Stmt::CopyAsync { .. } => Some("CopyAsync"),
+        Stmt::AsyncCommit => Some("AsyncCommit"),
+        Stmt::AsyncWait { .. } => Some("AsyncWait"),
+        Stmt::Collective { .. } => Some("Collective"),
+        Stmt::CollectiveTuple { .. } => Some("CollectiveTuple"),
+        // Added at Unpopped 0.143.12: the same families by name (mbarrier, bulk copy on an
+        // mbarrier, async-copy arrive, collective). A decline never lowers anything.
+        Stmt::MbarArriveDrop { .. } => Some("MbarArriveDrop"),
+        Stmt::MbarCluster { .. } => Some("MbarCluster"),
+        Stmt::MbarExpectTx { .. } => Some("MbarExpectTx"),
+        Stmt::MbarInitFence => Some("MbarInitFence"),
+        Stmt::MbarInval { .. } => Some("MbarInval"),
+        Stmt::MbarTestWait { .. } => Some("MbarTestWait"),
+        Stmt::CopyBulkCluster { .. } => Some("CopyBulkCluster"),
+        Stmt::CopyBulkMulticast { .. } => Some("CopyBulkMulticast"),
+        Stmt::CopyBulkReduce { .. } => Some("CopyBulkReduce"),
+        Stmt::CopyBulkStore { .. } => Some("CopyBulkStore"),
+        Stmt::Tcgen05CommitMulticast { .. } => Some("Tcgen05CommitMulticast"),
+        Stmt::AsyncCopyArrive { .. } => Some("AsyncCopyArrive"),
+        Stmt::MaskedCollective { .. } => Some("MaskedCollective"),
         _ => None,
     }
 }
@@ -1326,10 +1325,12 @@ pub(crate) fn lower_kernel(oc: &OpenClC, k: &KernelFn) -> Result<GeneratedKernel
 
 #[cfg(test)]
 mod tests {
-    use super::patent_declined;
+    use super::declined_by_name;
     use unpopped::exec::Scope;
     use unpopped::ir::ScalarExpr;
-    use unpopped::kernel::{CollectiveKind, Place, Stmt, VoteKind};
+    use unpopped::kernel::{
+        AtomicOp, CollectiveKind, MbarClusterOp, MbarClusterTarget, Place, Stmt, VoteKind,
+    };
     use unpopped_vocab::ElementKind;
 
     fn place() -> Place {
@@ -1351,7 +1352,7 @@ mod tests {
     }
 
     #[test]
-    fn each_nvidia_patent_statement_is_declined_by_name() {
+    fn each_vendor_statement_is_declined_by_name() {
         let declined = [
             (
                 "MbarInit",
@@ -1406,6 +1407,94 @@ mod tests {
                 },
             ),
             ("Collective", collective()),
+            ("MbarArriveDrop", Stmt::MbarArriveDrop { bar: place() }),
+            (
+                "MbarExpectTx",
+                Stmt::MbarExpectTx {
+                    bar: place(),
+                    bytes: n(),
+                },
+            ),
+            (
+                "MbarTestWait",
+                Stmt::MbarTestWait {
+                    bar: place(),
+                    parity: n(),
+                    result: 0,
+                },
+            ),
+            (
+                "MbarCluster",
+                Stmt::MbarCluster {
+                    bar: place(),
+                    op: MbarClusterOp::Arrive { tx: None },
+                    target: MbarClusterTarget::Block(n()),
+                },
+            ),
+            (
+                "CopyBulkReduce",
+                Stmt::CopyBulkReduce {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                    op: AtomicOp::Add,
+                },
+            ),
+            (
+                "CopyBulkCluster",
+                Stmt::CopyBulkCluster {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                    op: None,
+                    bar: place(),
+                },
+            ),
+            ("MbarInitFence", Stmt::MbarInitFence),
+            ("MbarInval", Stmt::MbarInval { bar: place() }),
+            (
+                "Tcgen05CommitMulticast",
+                Stmt::Tcgen05CommitMulticast {
+                    bar: place(),
+                    cta_mask: n(),
+                    mask32: false,
+                },
+            ),
+            (
+                "CopyBulkMulticast",
+                Stmt::CopyBulkMulticast {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                    bar: place(),
+                    cta_mask: n(),
+                    mask32: false,
+                },
+            ),
+            (
+                "CopyBulkStore",
+                Stmt::CopyBulkStore {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                },
+            ),
+            (
+                "AsyncCopyArrive",
+                Stmt::AsyncCopyArrive {
+                    bar: place(),
+                    noinc: false,
+                },
+            ),
+            (
+                "MaskedCollective",
+                Stmt::MaskedCollective {
+                    kind: CollectiveKind::Vote(VoteKind::Any),
+                    value: n(),
+                    result: 0,
+                    members: n(),
+                },
+            ),
             (
                 "CollectiveTuple",
                 Stmt::CollectiveTuple {
@@ -1416,36 +1505,10 @@ mod tests {
                 },
             ),
         ];
-        assert_eq!(declined.len(), 12);
+        assert_eq!(declined.len(), 25);
         for (name, s) in &declined {
-            assert_eq!(patent_declined(s).map(|(n, _)| n), Some(*name));
+            assert_eq!(declined_by_name(s), Some(*name));
         }
-    }
-
-    #[test]
-    fn each_name_cites_its_own_patent() {
-        let p = |s: &Stmt| patent_declined(s).map(|(_, p)| p).unwrap();
-        assert_eq!(
-            p(&Stmt::MbarWait {
-                bar: place(),
-                parity: n()
-            }),
-            "US11803380B2"
-        );
-        assert_eq!(p(&Stmt::Tcgen05Commit { bar: place() }), "US11803380B2");
-        let wg = p(&Stmt::WgmmaWait { pending: 0 });
-        assert!(
-            wg.contains("US12204897B2") && wg.contains("US12710961B2"),
-            "{wg}"
-        );
-        let a = p(&Stmt::AsyncWait { pending: 0 });
-        assert!(
-            a.contains("US12118382B2") && a.contains("US11294713B2") && a.contains("434 C"),
-            "{a}"
-        );
-        assert_eq!(p(&Stmt::AsyncCommit), a);
-        let c = p(&collective());
-        assert!(c.contains("US8539204B2") && c.contains("434 C"), "{c}");
     }
 
     #[test]
@@ -1455,7 +1518,7 @@ mod tests {
             cond: ScalarExpr::ConstInt(1, ElementKind::U32),
         };
         for s in [Stmt::Break, Stmt::WgmmaCommit, Stmt::Return, assume] {
-            assert_eq!(patent_declined(&s), None, "{s:?}");
+            assert_eq!(declined_by_name(&s), None, "{s:?}");
         }
     }
 }

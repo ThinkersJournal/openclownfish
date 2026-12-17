@@ -110,8 +110,8 @@ fn cases() -> Vec<Case> {
                     _ => i64::MIN,
                 };
                 input(0)
-                    .binary(BinaryOp::CmpEq, konst_int(min, k))
-                    .select(konst_int(min, k), input(0))
+                    .binary(BinaryOp::CmpEq, konst_int(i128::from(min), k))
+                    .select(konst_int(i128::from(min), k), input(0))
             },
         },
     ]

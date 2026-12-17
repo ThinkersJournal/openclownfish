@@ -3,15 +3,15 @@ resolver = "3"
 members = ["crates/openclownfish-sys", "crates/openclownfish", "crates/openclownfish-clc"]
 
 [workspace.package]
-version = "0.4.2"
+version = "0.5.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ThinkersJournal/openclownfish"
 authors = ["Eric Evans"]
 
 [workspace.dependencies]
-opencl-sys = "0.6.5"
+opencl-sys = "0.6.7"
 libloading = "0.9"
 thiserror = "2"
-openclownfish-sys = { version = "0.4.2", path = "crates/openclownfish-sys" }
-openclownfish = { version = "0.4.2", path = "crates/openclownfish" }
+openclownfish-sys = { version = "0.5.0", path = "crates/openclownfish-sys" }
+openclownfish = { version = "0.5.0", path = "crates/openclownfish" }

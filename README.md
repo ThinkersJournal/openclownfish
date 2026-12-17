@@ -18,6 +18,6 @@ Nothing needs an OpenCL install to build. `cargo run --example probe` prints eve
 - **The desktop rig** (RTX 4060, Radeon VII, Arc A770, Tesla P40): UNVERIFIED.
 - Supported targets: Windows and Linux. GitHub's hosted runners have no GPU, so CI does not prove a kernel runs.
 
-See `ROADMAP.md`, `docs/survey-and-design.md` and `docs/PATENT-SWEEP.md` (a partial record: it says what was searched and what was not).
+See `ROADMAP.md`, `docs/survey-and-design.md`.
 
 Minimum Rust version of the published crates: 1.88. Licensed under MIT or Apache-2.0, at your option.
