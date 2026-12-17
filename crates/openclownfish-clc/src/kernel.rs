@@ -55,12 +55,10 @@
 //! `Device` is `memory_scope_device`; every other scope, the `ClusterPeer`, `Peer` and `Multicast`
 //! places, floats and 16-bit elements are declined.
 //!
-//! # Risk note
+//! # What the atomics lowering is
 //!
-//! Published on CireSnave's ruling of 2026-11-14, not a clearance. This module only spells
-//! Khronos-defined OpenCL C 2.0 atomic builtins as text; it models no execution units, does no
-//! address routing and emulates no full/empty bit. A project that builds a lowering with any of
-//! those owns that risk. Not legal advice.
+//! This module only spells Khronos-defined OpenCL C 2.0 atomic builtins as text; it models no
+//! execution units, does no address routing and emulates no full/empty bit.
 //!
 //! # Declined by name: vendor-specific statements
 //!
@@ -68,7 +66,7 @@
 //! `Tcgen05Commit`), `WgmmaWait`, the async-copy statements (`CopyAsync`, `AsyncCommit`,
 //! `AsyncWait`) and the collectives (`Collective`, `CollectiveTuple`) are refused with a typed
 //! [`LowerError::UnsupportedKernel`] that names the statement. OpenCL C is vendor-neutral, so
-//! this emitter lowers none of them to a hardware operation. Not a clearance; not legal advice.
+//! this emitter lowers none of them to a hardware operation.
 //!
 //! # The kernel
 //!
@@ -942,8 +940,7 @@ fn declined_by_name(s: &Stmt) -> Option<&'static str> {
         Stmt::Collective { .. } => Some("Collective"),
         Stmt::CollectiveTuple { .. } => Some("CollectiveTuple"),
         // Added at Unpopped 0.143.12: the same families by name (mbarrier, bulk copy on an
-        // mbarrier, async-copy arrive, collective). Not yet ruled variant by variant; a decline
-        // never lowers anything, so it is the safe default until a ruling says otherwise.
+        // mbarrier, async-copy arrive, collective). A decline never lowers anything.
         Stmt::MbarArriveDrop { .. } => Some("MbarArriveDrop"),
         Stmt::MbarCluster { .. } => Some("MbarCluster"),
         Stmt::MbarExpectTx { .. } => Some("MbarExpectTx"),
@@ -1331,7 +1328,9 @@ mod tests {
     use super::declined_by_name;
     use unpopped::exec::Scope;
     use unpopped::ir::ScalarExpr;
-    use unpopped::kernel::{CollectiveKind, Place, Stmt, VoteKind};
+    use unpopped::kernel::{
+        AtomicOp, CollectiveKind, MbarClusterOp, MbarClusterTarget, Place, Stmt, VoteKind,
+    };
     use unpopped_vocab::ElementKind;
 
     fn place() -> Place {
@@ -1424,6 +1423,33 @@ mod tests {
                     result: 0,
                 },
             ),
+            (
+                "MbarCluster",
+                Stmt::MbarCluster {
+                    bar: place(),
+                    op: MbarClusterOp::Arrive { tx: None },
+                    target: MbarClusterTarget::Block(n()),
+                },
+            ),
+            (
+                "CopyBulkReduce",
+                Stmt::CopyBulkReduce {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                    op: AtomicOp::Add,
+                },
+            ),
+            (
+                "CopyBulkCluster",
+                Stmt::CopyBulkCluster {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                    op: None,
+                    bar: place(),
+                },
+            ),
             ("MbarInitFence", Stmt::MbarInitFence),
             ("MbarInval", Stmt::MbarInval { bar: place() }),
             (
@@ -1479,7 +1505,7 @@ mod tests {
                 },
             ),
         ];
-        assert_eq!(declined.len(), 22);
+        assert_eq!(declined.len(), 25);
         for (name, s) in &declined {
             assert_eq!(declined_by_name(s), Some(*name));
         }

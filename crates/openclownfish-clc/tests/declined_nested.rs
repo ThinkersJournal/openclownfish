@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! End to end: a statement declined by name nested in `If`, `For` and `While` is refused by
 //! name through `Backend::lower_kernel`, not only when it is a bare statement (pm-kernels finding on
-//! #60). Needs no OpenCL device: lowering is text. Not a clearance.
+//! #60). Needs no OpenCL device: lowering is text.
 
 use openclownfish_clc::OpenClC;
 use unpopped::backend::Backend;

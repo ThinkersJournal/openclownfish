@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Docs, no behaviour change: patent numbers and readings removed from the public tree (kept in the private records); the declined-by-name refusals now carry the statement name only, and `patent_declined` is `declined_by_name`. The refusal text no longer cites a patent. Not a clearance.
-- Deps: unpopped, unpopped-vocab and unpopped-convert 0.66.4 -> 0.143.12 (`ScalarExpr::ConstInt` now holds an `i128`, so the tests convert and the emitter drops a redundant `i128::from`), opencl-sys 0.6.5 -> 0.6.7 (manifest floor raised), tree-sitter 0.27.2 -> 0.27.3. Read against 0.66.4: 69 new `Stmt` variants and no new `UnaryOp`, `BinaryOp` or `IntOp` variants, so no X2 decline lifts from new operations. The mbarrier, bulk-copy-on-an-mbarrier, async-copy-arrive and masked-collective variants (13) are declined by name like their families; `Wgmma*`, `Tcgen05Mma`, `Tcgen05Ld` and the other new variants fall to the generic refusal as before (no ruling).
+- Docs, no behaviour change: the declined-by-name refusals now carry the statement name only (the helper is `declined_by_name`), and an obsolete doc under `docs/` is removed.
+- Deps: unpopped, unpopped-vocab and unpopped-convert 0.66.4 -> 0.143.12 (`ScalarExpr::ConstInt` now holds an `i128`, so the tests convert and the emitter drops a redundant `i128::from`), opencl-sys 0.6.5 -> 0.6.7 (manifest floor raised), tree-sitter 0.27.2 -> 0.27.3. Read against 0.66.4: 69 new `Stmt` variants and no new `UnaryOp`, `BinaryOp` or `IntOp` variants, so no X2 decline lifts from new operations. The mbarrier, bulk-copy-on-an-mbarrier, async-copy-arrive and masked-collective variants (13) are declined by name like their families; `Wgmma*`, `Tcgen05Mma`, `Tcgen05Ld` and the other new variants fall to the generic refusal as before (left to the generic refusal).
 - Tests: the Unix ICD file path (`vendor_dir_icds`, split out of `registered_icds`) is tested over a temp-dir fixture on every host, so Linux CI runs it.
 
 ## 0.4.2 - 2026-12-17 (allocated by pm-assist)
@@ -62,18 +62,18 @@
 ## 0.2.0
 
 - **Breaking**: dependencies `unpopped`, `unpopped-vocab` and `unpopped-convert` 0.47.0 to 0.56.2 (0.48 to 0.56.0 were never published; the repin goes straight to 0.56.2). Who is affected: anyone who builds `openclownfish-clc` with the `parse` feature alongside their own `unpopped` (the `parse` feature pulls `unpopped-convert`, which moves with it).
-- Emitter: `CopyAsync`, `AsyncCommit`, `AsyncWait`, `Collective` and `CollectiveTuple` are now declined by name in a typed `UnsupportedKernel` (CireSnave 2026-11-13), through `declined_by_name`; they no longer fall to the generic refusal. Tests: one per name (unit), and each but `CollectiveTuple` nested end to end in `If`, `While` and `For` inside `If`; mutation-checked per name. Not a clearance.
+- Emitter: `CopyAsync`, `AsyncCommit`, `AsyncWait`, `Collective` and `CollectiveTuple` are now declined by name in a typed `UnsupportedKernel` (CireSnave 2026-11-13), through `declined_by_name`; they no longer fall to the generic refusal. Tests: one per name (unit), and each but `CollectiveTuple` nested end to end in `If`, `While` and `For` inside `If`; mutation-checked per name.
 - Tests: new `tests/declined_nested.rs` lowers kernels with a declined statement bare and nested in `If` (then and else), `For`, `While` and two deep, and checks the by-name error; mutation-checked (disabling the match fails all 4; swallowing the `If` then-block error fails the 2 `If` cases).
 - Emitter: the by-name declines (`MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk`, `Tcgen05Commit`, `WgmmaWait`) are now a `match` over the real `Stmt` variants, replacing the temporary `Debug`-name matcher; tests build real statements. `Stmt::For` carries an `unroll` hint, which is non-semantic and not lowered.
 
 ## 0.1.7
 
-- Emitter: `lower_kernel` declines the mbarrier statements `MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk`, `Tcgen05Commit` and `WgmmaWait` by name, with a typed `UnsupportedKernel` error (CireSnave 2026-11-16: do not lower them to hardware operations from a vendor-neutral emitter). Tests: the matcher accepts each declined name and does not sweep up similar names or `CopyAsync`. Not a clearance.
+- Emitter: `lower_kernel` declines the mbarrier statements `MbarInit`, `MbarArrive`, `MbarCompleteTx`, `MbarWait`, `CopyBulk`, `Tcgen05Commit` and `WgmmaWait` by name, with a typed `UnsupportedKernel` error (CireSnave 2026-11-16: do not lower them to hardware operations from a vendor-neutral emitter). Tests: the matcher accepts each declined name and does not sweep up similar names or `CopyAsync`.
 - Docs: `ROADMAP.md` C2 symbol count corrected to 41 (was 46).
 
 ## 0.1.6
 
-- Docs only: a search record for the two ideas the published crates rest on (a safe wrapper over a vendor OpenCL runtime; reading ICD and registry registrations and loading the library at run time with each entry point an `Option`). The record is private. No code change.
+- Docs only: a survey note on the two ideas the published crates rest on (a safe wrapper over a vendor OpenCL runtime; reading ICD and registry registrations and loading the library at run time with each entry point an `Option`). No code change.
 
 ## 0.1.5
 
@@ -158,7 +158,7 @@
 
 ## 0.0.39
 
-- Docs: ROADMAP row PS1 records that this crate lowers no async-copy or collective statement, and that the parser refuses OpenCL's `async_work_group_copy`, `wait_group_events`, `work_group_` and `sub_group_` names. No code change.
+- Docs: ROADMAP row PS1 notes that this crate lowers no async-copy or collective statement, and that the parser refuses OpenCL's `async_work_group_copy`, `wait_group_events`, `work_group_` and `sub_group_` names. No code change.
 
 ## 0.0.38
 
