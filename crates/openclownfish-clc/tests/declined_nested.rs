@@ -14,7 +14,7 @@ use unpopped::kernel::{
 use unpopped_vocab::ElementKind;
 
 fn ci(v: i64) -> ScalarExpr {
-    ScalarExpr::ConstInt(v, ElementKind::I32)
+    ScalarExpr::ConstInt(i128::from(v), ElementKind::I32)
 }
 
 fn kernel(body: Vec<Stmt>) -> KernelFn {

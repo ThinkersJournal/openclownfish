@@ -418,7 +418,7 @@ fn int_expr(e: &ScalarExpr, cx: Cx<'_>) -> Result<String, LowerError> {
             } else {
                 (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
             };
-            let v = i128::from(*v);
+            let v = *v;
             if v < lo || v > hi {
                 return Err(refuse(format!("integer constant {v} outside {}", t.tag)));
             }

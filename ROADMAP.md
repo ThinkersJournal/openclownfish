@@ -6,9 +6,9 @@ Statuses: `open`, `doing`, `done`, `held`. Updated with every PR.
 |---|---|---|
 | D0 | ROADMAP, CI (fmt, clippy, test, doc, deny, portfolio), CODEOWNERS, deny.toml | done (#1) |
 | D1 | Survey and design note, `docs/survey-and-design.md` | done (#1); ruling B 2026-10-30 |
-| P0 | Branch protection requiring the D0 checks | PM (asked 2026-10-30) |
+| P0 | Branch protection requiring the D0 checks | done (branch protection requires the CI checks, `portfolio` included, as of 2026-12-17) |
 | C1 | Crate skeleton: `openclownfish-sys` (runtime loader over `opencl-sys` types) + `openclownfish` (platform/device enumeration, `probe` example); CI guards removed | done (#2, 0.0.1) |
-| C2 | Loader hardening: no-OpenCL path tested on Linux CI, ICD vendor-file enumeration, more entry points (context, queue, buffer, program, kernel) | entry points done (#4, 0.0.3: 41 symbols, `missing_entry_points()`); ICD enumeration done (`icd` module, 0.0.21; parsers unit-tested, the Unix file path not yet run on a Unix host) |
+| C2 | Loader hardening: no-OpenCL path tested on Linux CI, ICD vendor-file enumeration, more entry points (context, queue, buffer, program, kernel) | entry points done (#4, 0.0.3: 41 symbols, `missing_entry_points()`); ICD enumeration done (`icd` module, 0.0.21; parsers unit-tested, the Unix file path runs over a temp-dir fixture on Linux CI (`vendor_dir_icds`); a real vendor driver on Linux still needs the rig booted into Linux) |
 | H1 | Per-machine platform/device report, `docs/device-reports.md` (laptop Windows done, incl. limits and fp64/fp16; rig Windows and Linux UNVERIFIED: dual-boot, one OS at a time, results labelled per boot) | doing (PR h1-device-limits, 0.0.11 proposed) |
 | M1 | macOS: GitHub macOS runner exposes an OpenCL platform but `clGetDeviceIDs` returns -30 (`CL_INVALID_VALUE`), so no devices; measured in CI run 41113987171 (2026-10-30). macOS support is NOT claimed; revisit on real Apple hardware | open (finding) |
 | C3 | Safe layer part 1: `Context`, `Queue`, `Buffer` (bounds-checked blocking read/write, `finish`); round trip tested on every device here | done (#6, 0.0.5) |

@@ -941,6 +941,22 @@ fn declined_by_name(s: &Stmt) -> Option<&'static str> {
         Stmt::AsyncWait { .. } => Some("AsyncWait"),
         Stmt::Collective { .. } => Some("Collective"),
         Stmt::CollectiveTuple { .. } => Some("CollectiveTuple"),
+        // Added at Unpopped 0.143.12: the same families by name (mbarrier, bulk copy on an
+        // mbarrier, async-copy arrive, collective). Not yet ruled variant by variant; a decline
+        // never lowers anything, so it is the safe default until a ruling says otherwise.
+        Stmt::MbarArriveDrop { .. } => Some("MbarArriveDrop"),
+        Stmt::MbarCluster { .. } => Some("MbarCluster"),
+        Stmt::MbarExpectTx { .. } => Some("MbarExpectTx"),
+        Stmt::MbarInitFence => Some("MbarInitFence"),
+        Stmt::MbarInval { .. } => Some("MbarInval"),
+        Stmt::MbarTestWait { .. } => Some("MbarTestWait"),
+        Stmt::CopyBulkCluster { .. } => Some("CopyBulkCluster"),
+        Stmt::CopyBulkMulticast { .. } => Some("CopyBulkMulticast"),
+        Stmt::CopyBulkReduce { .. } => Some("CopyBulkReduce"),
+        Stmt::CopyBulkStore { .. } => Some("CopyBulkStore"),
+        Stmt::Tcgen05CommitMulticast { .. } => Some("Tcgen05CommitMulticast"),
+        Stmt::AsyncCopyArrive { .. } => Some("AsyncCopyArrive"),
+        Stmt::MaskedCollective { .. } => Some("MaskedCollective"),
         _ => None,
     }
 }
@@ -1392,6 +1408,67 @@ mod tests {
                 },
             ),
             ("Collective", collective()),
+            ("MbarArriveDrop", Stmt::MbarArriveDrop { bar: place() }),
+            (
+                "MbarExpectTx",
+                Stmt::MbarExpectTx {
+                    bar: place(),
+                    bytes: n(),
+                },
+            ),
+            (
+                "MbarTestWait",
+                Stmt::MbarTestWait {
+                    bar: place(),
+                    parity: n(),
+                    result: 0,
+                },
+            ),
+            ("MbarInitFence", Stmt::MbarInitFence),
+            ("MbarInval", Stmt::MbarInval { bar: place() }),
+            (
+                "Tcgen05CommitMulticast",
+                Stmt::Tcgen05CommitMulticast {
+                    bar: place(),
+                    cta_mask: n(),
+                    mask32: false,
+                },
+            ),
+            (
+                "CopyBulkMulticast",
+                Stmt::CopyBulkMulticast {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                    bar: place(),
+                    cta_mask: n(),
+                    mask32: false,
+                },
+            ),
+            (
+                "CopyBulkStore",
+                Stmt::CopyBulkStore {
+                    dst: place(),
+                    src: place(),
+                    elems: 4,
+                },
+            ),
+            (
+                "AsyncCopyArrive",
+                Stmt::AsyncCopyArrive {
+                    bar: place(),
+                    noinc: false,
+                },
+            ),
+            (
+                "MaskedCollective",
+                Stmt::MaskedCollective {
+                    kind: CollectiveKind::Vote(VoteKind::Any),
+                    value: n(),
+                    result: 0,
+                    members: n(),
+                },
+            ),
             (
                 "CollectiveTuple",
                 Stmt::CollectiveTuple {
@@ -1402,7 +1479,7 @@ mod tests {
                 },
             ),
         ];
-        assert_eq!(declined.len(), 12);
+        assert_eq!(declined.len(), 22);
         for (name, s) in &declined {
             assert_eq!(declined_by_name(s), Some(*name));
         }

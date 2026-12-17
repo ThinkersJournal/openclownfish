@@ -10,7 +10,7 @@ repository = "https://github.com/ThinkersJournal/openclownfish"
 authors = ["Eric Evans"]
 
 [workspace.dependencies]
-opencl-sys = "0.6.5"
+opencl-sys = "0.6.7"
 libloading = "0.9"
 thiserror = "2"
 openclownfish-sys = { version = "0.4.2", path = "crates/openclownfish-sys" }
