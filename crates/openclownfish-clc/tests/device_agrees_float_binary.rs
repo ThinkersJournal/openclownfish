@@ -225,6 +225,10 @@ fn ops(e: ElementKind, wide: bool) -> Vec<(&'static str, BinaryOp, u64)> {
         ("b_pow", BinaryOp::Pow, if wide32 { 1 } else { 16 }),
         ("b_atan2", BinaryOp::Atan2, if wide32 { 1 } else { 6 }),
     ];
+    if !wide32 {
+        // Exact: the neighbour on the compute type's own lattice.
+        v.push(("b_nextafter", BinaryOp::Nextafter, 0));
+    }
     if e == ElementKind::F64 {
         v.push(("b_rem", BinaryOp::Rem, 0));
     }
@@ -325,10 +329,9 @@ fn float_binary_ops_agree_within_their_stated_ulps_on_every_device() {
 
 /// Declined by name: a float `Nextafter`, and an F32 floored `Rem` (it divides).
 #[test]
-fn float_nextafter_and_f32_rem_are_declined_by_name() {
+fn f32_nextafter_at_double_and_f32_rem_are_declined_by_name() {
     for (e, op, what) in [
         (ElementKind::F32, BinaryOp::Nextafter, "Nextafter"),
-        (ElementKind::F64, BinaryOp::Nextafter, "Nextafter"),
         (ElementKind::F32, BinaryOp::Rem, "F32 Rem"),
     ] {
         let k = kernel("declined", e, bin(op));
@@ -337,5 +340,13 @@ fn float_nextafter_and_f32_rem_are_declined_by_name() {
             .lower_kernel(&k)
             .expect_err("declined");
         assert!(format!("{err}").contains(what), "{op:?} {e:?}: {err}");
+    }
+    // Controls: the same op lowers where it steps the right lattice.
+    for (e, fp64) in [(ElementKind::F32, false), (ElementKind::F64, true)] {
+        let k = kernel("lowers", e, bin(BinaryOp::Nextafter));
+        OpenClC::new()
+            .with_fp64(fp64)
+            .lower_kernel(&k)
+            .unwrap_or_else(|err| panic!("{e:?} fp64={fp64}: {err}"));
     }
 }

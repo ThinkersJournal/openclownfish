@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Emitter: `lower_kernel` spells a float `Nextafter` with the device built-in at `F64` and at `F32` without `with_fp64` (0 ULP against the oracle on 3 laptop devices); an `F32` `Nextafter` evaluated at `double` stays declined by name, as it would step the double lattice.
+- Docs: ROADMAP X2 no longer lists narrow-integer reductions as scheduled (they lower since 0.0.38; an integer `Mean` stays declined because the oracle rejects it); H1 names its blocker (a per-OS runner on the rig, board 329).
+
 ## 0.5.0 - 2026-12-17 (allocated by pm-assist; **Breaking**: Unpopped repin 0.66 to 0.143)
 
 - Docs, no behaviour change: the declined-by-name refusals now carry the statement name only (the helper is `declined_by_name`), and an obsolete doc under `docs/` is removed.

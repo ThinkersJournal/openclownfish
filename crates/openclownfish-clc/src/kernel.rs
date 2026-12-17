@@ -25,7 +25,7 @@
 //! `Log`, `Tanh`, `Sin`, `Cos`, `Exp2`, `Expm1`, `Log2`, `Log10`, `Log1p`, `Sinh`, `Cosh`, `Tan`,
 //! `Asin`, `Acos`, `Atan`, `Asinh`, `Acosh`, `Atanh` and `Cbrt` through the device's built-ins
 //! and the float binary `Copysign`, `RemTrunc` (`fmod`, exact), `Pow`, `Atan2` (built-ins, ULP
-//! limits) and an F64 floored `Rem`; a float `Nextafter` and an F32 `Rem` are declined by name
+//! limits) and an F64 floored `Rem`; an F32 `Nextafter` evaluated at `double` (`with_fp64`) and an F32 `Rem` are declined by name
 //! (NOT bit-exact: OpenCL allows several ULP, the device test states a tolerance per op).
 //! An integer-to-float `Cast` (`Wrap`; `NearestEven`, `TowardZero`, `TowardNegInf`, `TowardPosInf`, to `F32`/`F64`)
 //! is spelled with `convert_float_*`/`convert_double_*`, as is an `F64`-to-`F32` cast and an exact `F32`-to-`F64`
@@ -611,9 +611,14 @@ impl Em<'_> {
                         return Ok(format!("{}({x}, {y})", self.helper("ocl_rem", t)));
                     }
                     if matches!(op, BinaryOp::Nextafter) {
-                        return Err(refuse(
-                            "a float Nextafter (it steps the compute type's own lattice, which an F32 expression evaluated at double would not)",
-                        ));
+                        // The built-in steps the lattice of its operands' type: the compute
+                        // type's own, unless an F32 expression is evaluated at `double`.
+                        if t == ElementKind::F32 && self.wide {
+                            return Err(refuse(
+                                "an F32 Nextafter evaluated at double (it would step the double lattice, not the f32 one)",
+                            ));
+                        }
+                        return Ok(format!("nextafter(({x}), ({y}))"));
                     }
                 }
                 let cmp = |o: &str| format!("(({x}) {o} ({y}) ? ({c})1 : ({c})0)");
