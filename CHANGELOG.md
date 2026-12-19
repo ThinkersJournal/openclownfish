@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 - 2026-12-19 (allocated by pm-assist; additive: float Nextafter lowers)
 
 - Emitter: `lower_kernel` spells a float `Nextafter` with the device built-in at `F64` and at `F32` without `with_fp64` (0 ULP against the oracle on 3 laptop devices); an `F32` `Nextafter` evaluated at `double` stays declined by name, as it would step the double lattice.
 - Docs: ROADMAP X2 no longer lists narrow-integer reductions as scheduled (they lower since 0.0.38; an integer `Mean` stays declined because the oracle rejects it); H1 names its blocker (a per-OS runner on the rig, board 329).
