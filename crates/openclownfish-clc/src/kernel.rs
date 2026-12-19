@@ -263,9 +263,10 @@ impl Em<'_> {
                     }
                     // F32 to F64 is exact (any mode); F64 to F32 and integer to float round.
                     if spec.round == RoundMode::NearestAway
+                        && is_float(from)
                         && !(from == ElementKind::F32 && spec.to == ElementKind::F64)
                     {
-                        return Err(refuse("a float cast rounding ties away"));
+                        return Err(refuse("a float-to-float cast rounding ties away"));
                     }
                     return Ok(spec.to);
                 }
@@ -520,6 +521,19 @@ impl Em<'_> {
                     let inner = self.expr(x)?;
                     if from == ElementKind::F32 && spec.to == ElementKind::F64 {
                         return Ok(format!("convert_double({inner})"));
+                    }
+                    if spec.round == RoundMode::NearestAway && !is_float(from) {
+                        // No OpenCL conversion rounds ties away: pick between the two
+                        // neighbours (toward zero, away from zero) by exact integer distance.
+                        let base = if matches!(from, ElementKind::I32 | ElementKind::I64) {
+                            "ocl_i2f_away_s"
+                        } else {
+                            "ocl_i2f_away_u"
+                        };
+                        let double = spec.to == ElementKind::F64;
+                        self.helpers.borrow_mut().insert((base, double));
+                        let name = format!("{base}_{}", if double { 'd' } else { 'f' });
+                        return Ok(format!("{name}({inner})"));
                     }
                     let conv = match (spec.to, spec.round) {
                         (ElementKind::F32, RoundMode::NearestEven) => "convert_float_rte",
@@ -1116,6 +1130,36 @@ const HELPERS: &[(&str, &str)] = &[
     if (r >= (REAL)18446744073709551616.0) { return ULONG_MAX; }
     if (r < (REAL)0.0) { return 0ul; }
     return (ulong)r;
+}
+",
+    ),
+    (
+        "ocl_i2f_away_s",
+        "inline REAL ocl_i2f_away_s_S(long v) {
+    int neg = v < 0;
+    ulong m = neg ? 0ul - (ulong)v : (ulong)v;
+    REAL lo = convert_REAL_rtz(m);
+    REAL hi = convert_REAL_rtp(m);
+    REAL r = lo;
+    if (lo != hi) {
+        ulong hu = (hi >= (REAL)18446744073709551616.0) ? 0ul : (ulong)hi;
+        r = ((hu - m) <= (m - (ulong)lo)) ? hi : lo;
+    }
+    return neg ? -r : r;
+}
+",
+    ),
+    (
+        "ocl_i2f_away_u",
+        "inline REAL ocl_i2f_away_u_S(ulong m) {
+    REAL lo = convert_REAL_rtz(m);
+    REAL hi = convert_REAL_rtp(m);
+    REAL r = lo;
+    if (lo != hi) {
+        ulong hu = (hi >= (REAL)18446744073709551616.0) ? 0ul : (ulong)hi;
+        r = ((hu - m) <= (m - (ulong)lo)) ? hi : lo;
+    }
+    return r;
 }
 ",
     ),
