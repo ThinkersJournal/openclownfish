@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Emitter: `lower_kernel` spells an integer-to-float `Cast` that rounds ties away (`NearestAway`; `I32`, `U32`, `I64`, `U64` to `F32` and `F64`) by choosing between the two neighbours by exact integer distance, ties away from zero; 180 device checks bit for bit on 3 laptop devices, and the tie rule flipped to `<` fails the test. A float-to-float `NearestAway` stays declined.
+
 ## 0.5.1 - 2026-12-19 (allocated by pm-assist; additive: float Nextafter lowers)
 
 - Emitter: `lower_kernel` spells a float `Nextafter` with the device built-in at `F64` and at `F32` without `with_fp64` (0 ULP against the oracle on 3 laptop devices); an `F32` `Nextafter` evaluated at `double` stays declined by name, as it would step the double lattice.

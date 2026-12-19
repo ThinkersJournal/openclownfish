@@ -29,7 +29,7 @@
 //! (NOT bit-exact: OpenCL allows several ULP, the device test states a tolerance per op).
 //! An integer-to-float `Cast` (`Wrap`; `NearestEven`, `TowardZero`, `TowardNegInf`, `TowardPosInf`, to `F32`/`F64`)
 //! is spelled with `convert_float_*`/`convert_double_*`, as is an `F64`-to-`F32` cast and an exact `F32`-to-`F64`
-//! one; `NearestAway` (but for `F32` to `F64`) is declined.
+//! one; `NearestAway` is spelled for an integer source (a helper picks between the two neighbours by exact integer distance, ties away from zero) and declined for a float source (but for `F32` to `F64`).
 //! A float-to-integer `Cast` (`Clamp`, any rounding mode, NaN to 0; to `I32`, `U32`, `I64`,
 //! `U64`) is spelled, bit for bit. Declined by name: float atomics, a float cast that is not `Clamp`, an `F32` `Recip`, `Rsqrt`, `Sigmoid`, `Silu` (a
 //! float division; spelled at `F64` as `1.0 / ..`), `Gelu` at both widths (`1 + erf` cancels for negative `x`), `Lgamma` (the oracle's is NaN at `+inf`, the device's is `inf`), and `F16`/`Bf16`. `Div` relies on
