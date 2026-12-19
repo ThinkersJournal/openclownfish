@@ -45,7 +45,7 @@ fn main() -> Result<(), Error> {
                 }
             };
             println!(
-                "    units {} | work-group {} | global {} MiB | max alloc {} MiB | local {} KiB | fp64 {} | fp16 {} | {} extensions",
+                "    units {} | work-group {} | global {} MiB | max alloc {} MiB | local {} KiB | fp64 {} | fp16 {} | correctly rounded f32 divide/sqrt {} | {} extensions",
                 d.compute_units()?,
                 d.max_work_group_size()?,
                 d.global_mem_bytes()? >> 20,
@@ -53,6 +53,11 @@ fn main() -> Result<(), Error> {
                 d.local_mem_bytes()? >> 10,
                 has("cl_khr_fp64"),
                 has("cl_khr_fp16"),
+                if d.correctly_rounded_divide_sqrt()? {
+                    "yes"
+                } else {
+                    "no"
+                },
                 exts.len()
             );
         }

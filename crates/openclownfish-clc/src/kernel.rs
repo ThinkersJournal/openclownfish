@@ -17,7 +17,9 @@
 //! `f64` and rounded once per statement. With `with_fp64` the emitter does exactly that (the
 //! leaves are widened to `double`); without it an `F32` statement may hold at most one rounding
 //! operation (where the two agree) and anything more, `Fma` included, is declined by name.
-//! `F32` `Div` is declined in both modes: OpenCL C bounds float division at 2.5 ULP and NVIDIA's
+//! `F32` `Div` is declined in both modes unless `OpenClC::with_correct_division` is set (the device then divides
+//! correctly rounded, built with `-cl-fp32-correctly-rounded-divide-sqrt`; the same holds for `Recip`, `Rsqrt`, `Rem`,
+//! `Sigmoid` and `Silu`): OpenCL C bounds float division at 2.5 ULP and NVIDIA's
 //! is 1 ULP off the oracle, even when the source divides at `double` (the compiler narrows it).
 //! Also spelled: float `Max`, `Min`, `FmaxIeee`, `FminIeee` (helpers that follow Unpopped's NaN and
 //! signed-zero rules), `Abs`, `Sqr` and `Select`; the exact float `Floor`, `Ceil`, `Trunc`,
@@ -164,6 +166,8 @@ struct Em<'a> {
     /// `F32` expressions are evaluated in `double` and rounded once per statement, as the oracle
     /// does (needs `cl_khr_fp64`; set by `OpenClC::with_fp64`).
     wide: bool,
+    /// `F32` division is spelled (the device divides correctly rounded; `with_correct_division`).
+    crdiv: bool,
     out: String,
     depth: usize,
     /// Helper functions the body calls, by name (see [`HELPERS`]); written once before the kernel.
@@ -396,7 +400,7 @@ impl Em<'_> {
                 }
             }
             ScalarExpr::Div(a, b) => {
-                if self.ty(e)? == ElementKind::F32 {
+                if self.ty(e)? == ElementKind::F32 && !self.crdiv {
                     // OpenCL C float division is within 2.5 ULP, not correctly rounded, and a
                     // compiler may narrow a double division of widened floats back to it:
                     // NVIDIA's is 1 ULP off the oracle here, with or without with_fp64.
@@ -421,12 +425,13 @@ impl Em<'_> {
             // `1.0 / x` at F64 is correctly rounded on the device and in the oracle; at F32 it
             // is the declined float division.
             ScalarExpr::Unary(UnaryOp::Recip, x) => {
-                if self.ty(e)? == ElementKind::F32 {
+                let t = self.ty(e)?;
+                if t == ElementKind::F32 && !self.crdiv {
                     return Err(refuse(
                         "an F32 Recip (the device's float division is not correctly rounded)",
                     ));
                 }
-                format!("(1.0 / ({}))", self.expr(x)?)
+                format!("({} / ({}))", self.one(t), self.expr(x)?)
             }
             // The oracle's own formulas at F64, where the division is correctly rounded; at F32
             // each one is the declined float division. The device's `sqrt` is exact, `exp` and
@@ -442,16 +447,18 @@ impl Em<'_> {
                         "a Gelu (1 + erf cancels for negative x, so no ULP limit holds)",
                     ));
                 }
-                if self.ty(e)? == ElementKind::F32 {
+                let t = self.ty(e)?;
+                if t == ElementKind::F32 && !self.crdiv {
                     return Err(refuse(format!(
                         "an F32 {op:?} (the device's float division is not correctly rounded)"
                     )));
                 }
+                let one = self.one(t);
                 let x = self.expr(x)?;
                 match op {
-                    UnaryOp::Rsqrt => format!("(1.0 / sqrt({x}))"),
-                    UnaryOp::Sigmoid => format!("(1.0 / (1.0 + exp(-({x}))))"),
-                    UnaryOp::Silu => format!("(({x}) * (1.0 / (1.0 + exp(-({x})))))"),
+                    UnaryOp::Rsqrt => format!("({one} / sqrt({x}))"),
+                    UnaryOp::Sigmoid => format!("({one} / ({one} + exp(-({x}))))"),
+                    UnaryOp::Silu => format!("(({x}) * ({one} / ({one} + exp(-({x})))))"),
                     _ => format!(
                         "(0.5 * ({x}) * (1.0 + erf(({x}) * {:?})))",
                         std::f64::consts::FRAC_1_SQRT_2
@@ -617,7 +624,7 @@ impl Em<'_> {
                     if matches!(op, BinaryOp::Rem) {
                         // The floored remainder `a - floor(a / b) * b` needs a division, and a
                         // float division is declined (see `Div`); only F64 is spelled.
-                        if t == ElementKind::F32 {
+                        if t == ElementKind::F32 && !self.crdiv {
                             return Err(refuse(
                                 "an F32 Rem (it divides, and the device's float division is not correctly rounded)",
                             ));
@@ -650,6 +657,15 @@ impl Em<'_> {
             }
             other => return Err(refuse(format!("the expression form {other:?}"))),
         })
+    }
+
+    /// The literal `1` of an expression of type `t`: a `float` unless the expression is a `double` one.
+    fn one(&self, t: ElementKind) -> &'static str {
+        if t == ElementKind::F64 || self.wide {
+            "1.0"
+        } else {
+            "1.0f"
+        }
     }
 
     /// The name of the helper `base` for an expression of type `t`, and a request to emit it. An
@@ -1326,6 +1342,7 @@ pub(crate) fn lower_kernel(oc: &OpenClC, k: &KernelFn) -> Result<GeneratedKernel
         k,
         atomics: oc.c20_atomics(),
         wide: oc.fp64,
+        crdiv: oc.correct_division,
         out: String::new(),
         depth: 1,
         helpers: RefCell::new(BTreeSet::new()),
