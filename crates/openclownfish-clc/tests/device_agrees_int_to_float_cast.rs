@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! `Backend::lower_kernel` for an integer-to-float `Cast` (`Wrap`, the four directed or even rounding
-//! modes; from `I32`, `U32`, `I64`, `U64` to `F32` and `F64`), on every OpenCL device here, against
+//! modes and `NearestAway`; from `I32`, `U32`, `I64`, `U64` to `F32` and `F64`), on every OpenCL device here, against
 //! Unpopped's launch interpreter. Results must match bit for bit. The inputs hold values around the
 //! 2^24 and 2^53 rounding boundaries (exact ties among them), zero and both extremes of each source.
 
@@ -207,6 +207,7 @@ fn int_to_float_casts_agree_bit_for_bit_on_every_device() {
         RoundMode::TowardZero,
         RoundMode::TowardNegInf,
         RoundMode::TowardPosInf,
+        RoundMode::NearestAway,
     ];
     let sources = [
         ElementKind::I32,
@@ -269,16 +270,4 @@ fn int_to_float_casts_agree_bit_for_bit_on_every_device() {
         }
     }
     eprintln!("int-to-float casts: {checks} checks on {devices_run} devices");
-}
-
-#[test]
-fn int_to_float_rounding_ties_away_is_declined_by_name() {
-    let k = cast_kernel(
-        "away",
-        ElementKind::I32,
-        ElementKind::F32,
-        RoundMode::NearestAway,
-    );
-    // Unpopped's own gate may reject it first; either way it must not lower.
-    assert!(OpenClC::new().lower_kernel(&k).is_err());
 }

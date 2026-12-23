@@ -335,6 +335,17 @@ impl Device {
         Ok(self.extensions()?.iter().any(|e| e == name))
     }
 
+    /// `CL_DEVICE_SINGLE_FP_CONFIG`, the `cl_device_fp_config` bit set of `float` support.
+    pub fn single_fp_config(&self) -> Result<u64, Error> {
+        self.number(0x101B)
+    }
+
+    /// Whether the device offers `CL_FP_CORRECTLY_ROUNDED_DIVIDE_SQRT`, so that building with
+    /// `-cl-fp32-correctly-rounded-divide-sqrt` makes `float` division and `sqrt` correctly rounded.
+    pub fn correctly_rounded_divide_sqrt(&self) -> Result<bool, Error> {
+        Ok(self.single_fp_config()? & (1 << 7) != 0)
+    }
+
     /// `CL_DEVICE_MAX_COMPUTE_UNITS`.
     pub fn compute_units(&self) -> Result<u32, Error> {
         Ok(u32::try_from(self.number(CL_DEVICE_MAX_COMPUTE_UNITS)?).unwrap_or(u32::MAX))

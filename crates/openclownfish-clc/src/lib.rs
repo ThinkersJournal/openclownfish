@@ -40,6 +40,7 @@ pub struct OpenClC {
     fp64: bool,
     fp16: bool,
     atomics: bool,
+    correct_division: bool,
 }
 
 impl OpenClC {
@@ -50,6 +51,25 @@ impl OpenClC {
             fp64: false,
             fp16: false,
             atomics: false,
+            correct_division: false,
+        }
+    }
+
+    /// The build option a program needs when [`OpenClC::with_correct_division`] is set.
+    pub const CORRECT_DIVISION_BUILD_OPTION: &'static str =
+        "-cl-fp32-correctly-rounded-divide-sqrt";
+
+    /// Allow `lower_kernel` to spell `F32` division (`Div`, `Recip`, `Rem`, `Rsqrt`, `Sigmoid`,
+    /// `Silu`) with the device's own division. Only set this for a device whose
+    /// `openclownfish::Device::correctly_rounded_divide_sqrt` is true, and build the program with
+    /// [`OpenClC::CORRECT_DIVISION_BUILD_OPTION`]: without that option the division is only
+    /// within 2.5 ULP and the kernel no longer matches the oracle bit for bit. Without this
+    /// setting those statements are declined by name.
+    #[must_use]
+    pub const fn with_correct_division(self, allowed: bool) -> Self {
+        Self {
+            correct_division: allowed,
+            ..self
         }
     }
 
