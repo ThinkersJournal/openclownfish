@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (Breaking: Unpopped repin 0.143 to 0.157)
+## 0.6.0 - 2026-12-24 (allocated by pm-assist; BREAKING: unpopped 0.157.1 and a new emitter form)
 
 - Deps: unpopped, unpopped-vocab and unpopped-convert 0.143.12 -> 0.157.1. Read against 0.143.12: five new `Stmt` variants (`AtomicRmwL2`, `ImageQuery`, `LaneFact`, `MarkedMaskedLoad`, `SurfaceStore`); none belongs to a declined family, so they fall to the generic refusal like the other statements this emitter has not been taught.
 - Emitter: `lower_kernel` spells an `F64`-to-`F32` `Cast` that rounds ties away (`NearestAway`): the nearest-even result, then the far neighbour when the value is exactly halfway to it, as Unpopped's reference does; 18 device checks (6 casts x 3 laptop devices) bit for bit. Any other float-to-float `NearestAway` cast stays declined.
