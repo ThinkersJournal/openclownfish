@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `Backend::lower_kernel` for `F64`-to-`F32` (four rounding modes) and `F32`-to-`F64` `Cast`s, bit
+//! `Backend::lower_kernel` for `F64`-to-`F32` (five rounding modes, ties away included) and `F32`-to-`F64` `Cast`s, bit
 //! for bit against Unpopped's launch interpreter on every device with `cl_khr_fp64`. Inputs hold
 //! exact f32 ties, subnormals, overflow, both zeros, NaN (any NaN equals any NaN) and infinities.
 
@@ -160,6 +160,7 @@ fn float_to_float_casts_agree_on_every_device() {
                 (ElementKind::F64, ElementKind::F32, RoundMode::TowardZero),
                 (ElementKind::F64, ElementKind::F32, RoundMode::TowardNegInf),
                 (ElementKind::F64, ElementKind::F32, RoundMode::TowardPosInf),
+                (ElementKind::F64, ElementKind::F32, RoundMode::NearestAway),
                 (ElementKind::F32, ElementKind::F64, RoundMode::NearestEven),
             ];
             for (src, to, round) in cases {
@@ -206,13 +207,20 @@ fn float_to_float_casts_agree_on_every_device() {
 }
 
 #[test]
-fn float_cast_rounding_ties_away_is_declined() {
+fn float_cast_rounding_ties_away_is_declined_but_for_f64_to_f32() {
     let b = OpenClC::new().with_fp64(true);
     let k = kernel(
         "d",
-        ElementKind::F64,
+        ElementKind::F32,
         ElementKind::F32,
         RoundMode::NearestAway,
     );
     assert!(b.lower_kernel(&k).is_err());
+    let ok = kernel(
+        "d2",
+        ElementKind::F64,
+        ElementKind::F32,
+        RoundMode::NearestAway,
+    );
+    assert!(b.lower_kernel(&ok).is_ok());
 }

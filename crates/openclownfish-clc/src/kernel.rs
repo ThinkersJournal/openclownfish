@@ -31,7 +31,7 @@
 //! (NOT bit-exact: OpenCL allows several ULP, the device test states a tolerance per op).
 //! An integer-to-float `Cast` (`Wrap`; `NearestEven`, `TowardZero`, `TowardNegInf`, `TowardPosInf`, to `F32`/`F64`)
 //! is spelled with `convert_float_*`/`convert_double_*`, as is an `F64`-to-`F32` cast and an exact `F32`-to-`F64`
-//! one; `NearestAway` is spelled for an integer source (a helper picks between the two neighbours by exact integer distance, ties away from zero) and declined for a float source (but for `F32` to `F64`).
+//! one; `NearestAway` is spelled for an integer source (a helper picks between the two neighbours by exact integer distance, ties away from zero) and for `F64` to `F32` (round to nearest even, then the far neighbour at an exact tie) and `F32` to `F64`; any other float source is declined.
 //! A float-to-integer `Cast` (`Clamp`, any rounding mode, NaN to 0; to `I32`, `U32`, `I64`,
 //! `U64`) is spelled, bit for bit. Declined by name: float atomics, a float cast that is not `Clamp`, an `F32` `Recip`, `Rsqrt`, `Sigmoid`, `Silu` (a
 //! float division; spelled at `F64` as `1.0 / ..`), `Gelu` at both widths (`1 + erf` cancels for negative `x`), `Lgamma` (the oracle's is NaN at `+inf`, the device's is `inf`), and `F16`/`Bf16`. `Div` relies on
@@ -260,7 +260,7 @@ impl Em<'_> {
             ScalarExpr::Cast(x, spec) => {
                 if is_float(spec.to) {
                     // Integer to float: one conversion in the mode's rounding (`NearestAway`
-                    // has no OpenCL conversion). Float to float is not spelled.
+                    // has no OpenCL conversion). F64 to F32 ties away is a helper.
                     let from = self.ty(x)?;
                     if spec.sat != Saturation::Wrap {
                         return Err(refuse("a cast to a float that is not Wrap"));
@@ -269,6 +269,7 @@ impl Em<'_> {
                     if spec.round == RoundMode::NearestAway
                         && is_float(from)
                         && !(from == ElementKind::F32 && spec.to == ElementKind::F64)
+                        && !(from == ElementKind::F64 && spec.to == ElementKind::F32)
                     {
                         return Err(refuse("a float-to-float cast rounding ties away"));
                     }
@@ -528,6 +529,15 @@ impl Em<'_> {
                     let inner = self.expr(x)?;
                     if from == ElementKind::F32 && spec.to == ElementKind::F64 {
                         return Ok(format!("convert_double({inner})"));
+                    }
+                    if spec.round == RoundMode::NearestAway
+                        && from == ElementKind::F64
+                        && spec.to == ElementKind::F32
+                    {
+                        // Round to nearest even, then take the far neighbour when the value is
+                        // exactly halfway to it (the reference's rule, in double arithmetic).
+                        self.helpers.borrow_mut().insert(("ocl_d2f_away", true));
+                        return Ok(format!("ocl_d2f_away_d({inner})"));
                     }
                     if spec.round == RoundMode::NearestAway && !is_float(from) {
                         // No OpenCL conversion rounds ties away: pick between the two
@@ -1146,6 +1156,19 @@ const HELPERS: &[(&str, &str)] = &[
     if (r >= (REAL)18446744073709551616.0) { return ULONG_MAX; }
     if (r < (REAL)0.0) { return 0ul; }
     return (ulong)r;
+}
+",
+    ),
+    (
+        "ocl_d2f_away",
+        "inline float ocl_d2f_away_S(REAL x) {
+    float r = convert_float_rte(x);
+    if (isnan(x) || (double)r == x) { return r; }
+    double rd = (double)r;
+    float other = nextafter(r, rd < x ? INFINITY : -INFINITY);
+    double od = (double)other;
+    if (isfinite(other) && x * 2.0 == rd + od && fabs(od) > fabs(rd)) { return other; }
+    return r;
 }
 ",
     ),
