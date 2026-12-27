@@ -44,6 +44,16 @@ const POOL64: [i64; 10] = [
     0x1234_5678_9abc_def0,
 ];
 
+/// `Shl`: the count is taken modulo the width (rule 3), bits shifted out are discarded.
+fn shl64(a: i64, b: i64) -> i64 {
+    a.wrapping_shl((b & 63) as u32)
+}
+
+/// `Shr` on a signed type is arithmetic; the count is taken modulo the width.
+fn shr64(a: i64, b: i64) -> i64 {
+    a >> (b & 63)
+}
+
 fn div64(a: i64, b: i64) -> i64 {
     if b == 0 || (a == i64::MIN && b == -1) {
         a
@@ -85,6 +95,16 @@ fn cases() -> Vec<Case> {
                     .binary(BinaryOp::CmpEq, konst_int(0, k))
                     .select(zero, input(0) - back)
             },
+        },
+        Case {
+            name: "ishl",
+            host: shl64,
+            body: |_| input(0).binary(BinaryOp::Shl, input(1)),
+        },
+        Case {
+            name: "ishr",
+            host: shr64,
+            body: |_| input(0).binary(BinaryOp::Shr, input(1)),
         },
         Case {
             name: "icmp_select",
@@ -172,6 +192,8 @@ fn host_bytes(kind: ElementKind, c: &Case, a: &[i64], b: &[i64]) -> Vec<u8> {
                             x.wrapping_sub(q.wrapping_mul(y))
                         }
                     }
+                    "ishl" => x.wrapping_shl((y & 31) as u32),
+                    "ishr" => x >> (y & 31),
                     "icmp_select" => x.min(y),
                     "iconst" => x.wrapping_add(7),
                     _ => x,

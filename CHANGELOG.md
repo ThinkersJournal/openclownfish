@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Tests: integer `Shl` and `Shr` boundary vectors in the E16 device test (count taken modulo the width, OpenCL C 6.5.10; arithmetic `Shr`); no emitter change.
+
 ## 0.6.1 - 2026-12-27 (allocated by pm-assist; lock-only, not breaking)
 
 - Deps: lock-only update (cc 1.15.0, libc 0.2.192, thiserror 2.0.24).
