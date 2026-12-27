@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 - 2026-12-27 (allocated by pm-assist; lock-only, not breaking)
+
+- Deps: lock-only update (cc 1.15.0, libc 0.2.192, thiserror 2.0.24).
+
 ## 0.6.0 - 2026-12-24 (allocated by pm-assist; BREAKING: unpopped 0.157.1 and a new emitter form)
 
 - Deps: unpopped, unpopped-vocab and unpopped-convert 0.143.12 -> 0.157.1. Read against 0.143.12: five new `Stmt` variants (`AtomicRmwL2`, `ImageQuery`, `LaneFact`, `MarkedMaskedLoad`, `SurfaceStore`); none belongs to a declined family, so they fall to the generic refusal like the other statements this emitter has not been taught.
